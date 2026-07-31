@@ -5,11 +5,15 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
-use App\Models\ImDataInfo;
 use Illuminate\Support\Facades\Auth;
+use App\Services\ValidationDataCheckService;
 
 class CheckValidationData
 {
+    public function __construct(
+        protected ValidationDataCheckService $validationCheckService
+    ) {}
+
     /**
      * Handle an incoming request.
      *
@@ -28,16 +32,12 @@ class CheckValidationData
             return $next($request);
         }
 
-        // Check if validation data is empty
-        $pembelianInfo = ImDataInfo::getInfo('im_purchases_and_return');
-        $penjualanInfo = ImDataInfo::getInfo('im_jual');
+        // Delegate data check to ValidationDataCheckService
+        $validationStatus = $this->validationCheckService->checkValidationData();
         
-        $isPembelianEmpty = !$pembelianInfo || $pembelianInfo->row_count === 0;
-        $isPenjualanEmpty = !$penjualanInfo || $penjualanInfo->row_count === 0;
-        
-        // If both validation data are empty
-        if ($isPembelianEmpty && $isPenjualanEmpty) {
-            // For regular users, redirect to maintenance page
+        // If both validation data tables are empty
+        if ($validationStatus['is_pembelian_empty'] && $validationStatus['is_penjualan_empty']) {
+            // For non-super_admin users, redirect to maintenance page
             if ($user->role !== 'super_admin') {
                 return redirect()->route('maintenance');
             }
