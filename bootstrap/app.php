@@ -36,5 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->render(function (\App\Exceptions\ValidationException $e, $request) {
+            return $e->render($request);
+        });
     })->create();
